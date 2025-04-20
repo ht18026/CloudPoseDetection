@@ -5,7 +5,9 @@ import tempfile
 import numpy as np
 import cv2
 from fastapi.testclient import TestClient
-from pose_estimation_api import app, base64_encode, base64_decode, predict_key_point, predict_annotated_image, MODEL_PATH
+
+import pose_estimation_api
+from pose_estimation_api import app, base64_encode, base64_decode, predict_key_point, predict_annotated_image, load_model
 class TestPoseEstimation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -13,6 +15,7 @@ class TestPoseEstimation(unittest.TestCase):
         Create a temporary directory to store test files.
         This will be executed once before all tests.
         """
+        cls.model = load_model()
         cls.test_dir = tempfile.mkdtemp()
         cls.test_image_path = os.path.join(cls.test_dir, "test_image.jpg")
 
@@ -53,7 +56,7 @@ class TestPoseEstimation(unittest.TestCase):
         image = cv2.imread(self.test_image_path)
 
         # Run the keypoint prediction
-        keypoints, boxes, count = predict_key_point(MODEL_PATH, image)
+        keypoints, boxes, count = predict_key_point(self.model, image)
 
         # Validate the outputs
         self.assertIsInstance(keypoints, np.ndarray)
@@ -104,7 +107,7 @@ class TestPoseEstimation(unittest.TestCase):
         """
         # Call the function to get the annotated image
         image = cv2.imread(self.test_image_path)
-        annotated_image = predict_annotated_image(MODEL_PATH, image)
+        annotated_image = predict_annotated_image(self.model, image)
 
         # Validate the output type
         self.assertIsInstance(annotated_image, np.ndarray)
@@ -143,7 +146,7 @@ class TestPoseEstimation(unittest.TestCase):
     @unittest.skip("This is a manual test")
     def test_manual_demo(self):
         image = cv2.imread("../model/test.jpg")
-        annotated_image = predict_annotated_image(MODEL_PATH, image)
+        annotated_image = predict_annotated_image(self.model, image)
         cv2.imwrite("test_demo.jpg",annotated_image)
 
 

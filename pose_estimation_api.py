@@ -2,7 +2,7 @@ import base64
 import os
 import time
 import numpy as np
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Depends
 from pydantic import BaseModel
 import cv2
 import tensorflow as tf
@@ -11,6 +11,15 @@ import logging
 log = logging.getLogger(__name__)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, 'movenet-full-256.tflite')
+model_instance = None  # Global variable to store the model instance
+
+
+def load_model():
+    global model_instance
+    if model_instance is None:  # Initialize only once
+        model_instance = tf.lite.Interpreter(model_path=MODEL_PATH)
+        model_instance.allocate_tensors()
+    return model_instance
 
 
 class ImageRequest(BaseModel):
@@ -59,8 +68,7 @@ def base64_encode(img):
 
 def predict_key_point(model, src_img):
     """Detects pose using Movenet and returns keypoints and annotated image."""
-    interpreter = tf.lite.Interpreter(model_path=model)
-    interpreter.allocate_tensors()
+    interpreter = model
 
     # Get input and output details
     input_details = interpreter.get_input_details()
@@ -108,8 +116,7 @@ def predict_key_point(model, src_img):
 
 def predict_annotated_image(model, src_img):
     """Detects pose using Movenet and returns keypoints and annotated image."""
-    interpreter = tf.lite.Interpreter(model_path=model)
-    interpreter.allocate_tensors()
+    interpreter = model
 
     # Get input and output details
     input_details = interpreter.get_input_details()
@@ -164,7 +171,7 @@ app = FastAPI()
 
 
 @app.post("/api/pose-estimation")
-async def pose_estimation(request: ImageRequest):
+async def pose_estimation(request: ImageRequest, model: tf.lite.Interpreter = Depends(load_model)):
     log.info("Start preprocessing...")
     preprocess_init = time.time()
     try:
@@ -176,7 +183,7 @@ async def pose_estimation(request: ImageRequest):
 
     log.info("Start inferencing...")
     inference_init = time.time()
-    keypoints, boxes, count = predict_key_point(MODEL_PATH, image)
+    keypoints, boxes, count = predict_key_point(model, image)
     inference_time = time.time() - inference_init
     log.info(f"Inferencing finished. Taken time: {inference_time}")
 
@@ -196,7 +203,7 @@ async def pose_estimation(request: ImageRequest):
 
 
 @app.post("/api/pose-estimation-annotated")
-async def pose_estimation_annotated(request: ImageRequest):
+async def pose_estimation_annotated(request: ImageRequest, model: tf.lite.Interpreter = Depends(load_model)):
     preprocess_init = time.time()
     try:
         image = base64_decode(request.image)
@@ -207,7 +214,7 @@ async def pose_estimation_annotated(request: ImageRequest):
 
     log.info("Start inferencing...")
     inference_init = time.time()
-    annotated_img = predict_annotated_image(MODEL_PATH, image)
+    annotated_img = predict_annotated_image(model, image)
     inference_time = time.time() - inference_init
     log.info(f"Inferencing finished. Taken time: {inference_time}")
 
