@@ -5,8 +5,6 @@ import tempfile
 import numpy as np
 import cv2
 from fastapi.testclient import TestClient
-
-import pose_estimation_api
 from pose_estimation_api import app, base64_encode, base64_decode, predict_key_point, predict_annotated_image, load_model
 class TestPoseEstimation(unittest.TestCase):
     @classmethod
@@ -143,11 +141,25 @@ class TestPoseEstimation(unittest.TestCase):
         data = response.json()
         self.assertEqual(data["id"], "test_id")
 
-    @unittest.skip("This is a manual test")
-    def test_manual_demo(self):
+    @unittest.skip("This is a manual test to check annotated result")
+    def test_manual_annotated(self):
         image = cv2.imread("../model/test.jpg")
         annotated_image = predict_annotated_image(self.model, image)
         cv2.imwrite("test_demo.jpg",annotated_image)
+
+    @unittest.skip("This is a manual tool to get test.jpg str")
+    def test_get_test_str(self):
+        image = cv2.imread("../model/test.jpg")
+        f = open("demofile.txt", "w")
+        f.write(base64_encode(image))
+        f.close()
+    @unittest.skip("This is a manual tool to decode response str")
+    def test_get_test_pic(self):
+        response_str = "PUT_YOUR_B64_STR_HERE"
+        image = cv2.imwrite("result.jpg",base64_decode(response_str))
+
+
+
 
 
 
