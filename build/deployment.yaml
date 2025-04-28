@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pose-estimation-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pose-estimation
+  template:
+    metadata:
+      labels:
+        app: pose-estimation
+    spec:
+      containers:
+      - name: pose-estimation-container
+        image: pose-estimation:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 60000
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "0.5"
+          limits:
+            memory: "512Mi"
+            cpu: "0.5"
